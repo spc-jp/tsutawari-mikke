@@ -42,8 +42,10 @@
     content:"";position:absolute;top:-40px;right:-30px;width:160px;height:160px;
     background:radial-gradient(circle,rgba(244,228,184,.35),transparent 70%);
   }
+  header{cursor:pointer;}
   header h1{font-size:30px;letter-spacing:.04em;margin-bottom:8px;position:relative;}
   header p{font-size:14px;opacity:.92;position:relative;}
+  .reset-hint{font-size:11px;opacity:.7;margin-top:8px;}
   .badge{
     display:inline-block;background:rgba(244,228,184,.22);
     padding:4px 14px;border-radius:999px;font-size:12px;margin-bottom:14px;
@@ -202,10 +204,11 @@
 </head>
 <body>
 
-<header>
+<header onclick="resetApp()" title="クリックで最初の画面に戻ります">
   <div class="badge">🔍 中小企業の宝探し</div>
   <h1>伝わりみっけ</h1>
   <p>サイトURLから「強み・お客様の不安・必要なセクション」をAIが診断します</p>
+  <p class="reset-hint">🏠 タイトルを押すと最初の画面に戻ります</p>
 </header>
 
 <div class="wrap">
@@ -313,6 +316,19 @@ const WORKER_URL = "https://tsutawari-mikke.yymmatsu.workers.dev";
 
 let gaugeChart = null;
 let radarChart = null;
+
+// ヘッダーを押すと最初の画面に戻る（次のお客様の診断へ）
+function resetApp(){
+  document.getElementById("result").style.display = "none";
+  document.getElementById("error").style.display = "none";
+  document.getElementById("loading").style.display = "none";
+  const input = document.getElementById("url");
+  input.value = "";
+  if(gaugeChart){ gaugeChart.destroy(); gaugeChart = null; }
+  if(radarChart){ radarChart.destroy(); radarChart = null; }
+  window.scrollTo({top:0, behavior:"smooth"});
+  input.focus();
+}
 
 async function diagnose(){
   const url = document.getElementById("url").value.trim();
