@@ -73,16 +73,49 @@
   button.go:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none;}
   .hint{font-size:12px;color:var(--sub);margin-top:10px;}
 
-  /* ローディング */
-  #loading{display:none;text-align:center;padding:50px 16px;}
-  .spinner{
-    width:52px;height:52px;border:5px solid var(--line);
-    border-top-color:var(--gold);border-radius:50%;
-    animation:spin 1s linear infinite;margin:0 auto 18px;
+  /* ローディング（宝の地図スキャン演出） */
+  #loading{display:none;text-align:center;padding:40px 16px;}
+  .scan-stage{display:flex;justify-content:center;margin-bottom:22px;}
+  .scan-doc{
+    position:relative;width:150px;height:190px;background:#fff;
+    border-radius:10px;border:1px solid var(--gold-lt);
+    box-shadow:0 10px 30px rgba(201,154,46,.18);
+    padding:22px 18px;overflow:hidden;
   }
-  @keyframes spin{to{transform:rotate(360deg);}}
+  .scan-doc > div[class^="scan-line"]{
+    height:9px;border-radius:5px;margin-bottom:13px;
+    background:linear-gradient(90deg,#e9edf4,#f4f7fb);
+  }
+  .scan-line-1{width:100%;}
+  .scan-line-2{width:82%;}
+  .scan-line-3{width:90%;}
+  .scan-line-1.short{width:60%;}
+  .scan-beam{
+    position:absolute;left:0;right:0;height:40px;top:-40px;
+    background:linear-gradient(180deg,
+      rgba(201,154,46,0),rgba(244,228,184,.75),rgba(201,154,46,0));
+    box-shadow:0 0 18px 4px rgba(201,154,46,.5);
+    animation:scanmove 1.9s ease-in-out infinite;
+  }
+  @keyframes scanmove{
+    0%{top:-40px;} 100%{top:190px;}
+  }
+  .scan-gem{
+    position:absolute;right:12px;bottom:12px;font-size:24px;
+    opacity:0;animation:gempop 1.9s ease-in-out infinite;
+  }
+  @keyframes gempop{
+    0%,55%{opacity:0;transform:scale(.4);}
+    70%{opacity:1;transform:scale(1.25);}
+    85%,100%{opacity:.9;transform:scale(1);}
+  }
+  #loading .big{color:var(--ink);font-size:16px;font-weight:700;margin-bottom:6px;transition:.3s;}
   #loading p{color:var(--sub);font-size:14px;}
-  #loading .big{color:var(--ink);font-size:16px;font-weight:700;margin-bottom:6px;}
+  .scan-dots{display:flex;gap:8px;justify-content:center;margin-top:16px;}
+  .scan-dots .sd{
+    width:9px;height:9px;border-radius:50%;background:var(--line);transition:.3s;
+  }
+  .scan-dots .sd.on{background:var(--gold);transform:scale(1.2);}
 
   /* エラー */
   #error{display:none;background:#fff2f2;border:1px solid #f8caca;color:#b42323;
@@ -188,10 +221,24 @@
 
   footer{text-align:center;color:var(--sub);font-size:12px;margin-top:36px;}
 
+  /* 右下固定：トップへ戻るボタン */
+  #toTop{
+    position:fixed;right:22px;bottom:24px;width:52px;height:52px;
+    border:none;border-radius:50%;cursor:pointer;z-index:50;
+    background:linear-gradient(135deg,var(--gold),#E0B551);
+    color:#fff;font-size:22px;font-weight:800;line-height:1;
+    box-shadow:0 6px 18px rgba(201,154,46,.45);
+    opacity:0;visibility:hidden;transform:translateY(12px);
+    transition:opacity .25s, transform .25s, visibility .25s;
+  }
+  #toTop.show{opacity:1;visibility:visible;transform:translateY(0);}
+  #toTop:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(201,154,46,.55);}
+  @media(max-width:560px){#toTop{right:16px;bottom:18px;width:48px;height:48px;font-size:20px;}}
+
   /* ── 小ワザ2：印刷（PDF診断書）レイアウト ── */
   @media print{
     body{background:#fff;}
-    header,.panel,#loading,#error,.actions,footer{display:none !important;}
+    header,.panel,#loading,#error,.actions,footer,#toTop{display:none !important;}
     .wrap{padding:0;max-width:100%;}
     #result{display:block !important;}
     .card,.hero-score,.memo{
@@ -223,9 +270,22 @@
   </div>
 
   <div id="loading">
-    <div class="spinner"></div>
-    <p class="big">AIがサイトを読み込んでいます…</p>
-    <p>お客様の気持ちになって、じっくり分析中です 🤔</p>
+    <div class="scan-stage">
+      <div class="scan-doc">
+        <div class="scan-line-1"></div>
+        <div class="scan-line-2"></div>
+        <div class="scan-line-3"></div>
+        <div class="scan-line-1 short"></div>
+        <div class="scan-beam"></div>
+        <div class="scan-gem">💎</div>
+      </div>
+    </div>
+    <p class="big" id="scanStep">サイトを読み込んでいます 📖</p>
+    <p>お客様の気持ちになって、じっくり分析中です</p>
+    <div class="scan-dots">
+      <span class="sd"></span><span class="sd"></span><span class="sd"></span>
+      <span class="sd"></span><span class="sd"></span>
+    </div>
   </div>
 
   <div id="error"></div>
@@ -310,15 +370,48 @@
   <footer>伝わりみっけ ｜ Smile Plus Consulting</footer>
 </div>
 
+<!-- 右下固定：トップへ戻るボタン -->
+<button id="toTop" onclick="scrollTop()" title="トップへ戻る" aria-label="トップへ戻る">↑</button>
+
 <script>
 // ここだけ、ご自分のWorker URLに合わせてください
 const WORKER_URL = "https://tsutawari-mikke.yymmatsu.workers.dev";
 
 let gaugeChart = null;
 let radarChart = null;
+let scanTimer = null;
+
+// スキャン中に切り替わる分析ステップ
+const SCAN_STEPS = [
+  "サイトを読み込んでいます 📖",
+  "業種と対象のお客様を見抜いています 🔍",
+  "お客様の不安・疑問を探っています 🤔",
+  "埋もれた強み（宝）を掘り出しています 💎",
+  "診断書を作成しています ✍️"
+];
+
+function startScan(){
+  let i = 0;
+  const stepEl = document.getElementById("scanStep");
+  const dots = document.querySelectorAll(".scan-dots .sd");
+  const apply = function(){
+    stepEl.textContent = SCAN_STEPS[i];
+    dots.forEach(function(d, idx){ d.classList.toggle("on", idx <= i); });
+  };
+  apply();
+  scanTimer = setInterval(function(){
+    // 最後のステップまで進んだら、その手前で足踏み（結果が来るまで待つ）
+    if(i < SCAN_STEPS.length - 1){ i++; apply(); }
+  }, 4200);
+}
+
+function stopScan(){
+  if(scanTimer){ clearInterval(scanTimer); scanTimer = null; }
+}
 
 // ヘッダーを押すと最初の画面に戻る（次のお客様の診断へ）
 function resetApp(){
+  stopScan();
   document.getElementById("result").style.display = "none";
   document.getElementById("error").style.display = "none";
   document.getElementById("loading").style.display = "none";
@@ -343,6 +436,7 @@ async function diagnose(){
   }
 
   document.getElementById("loading").style.display = "block";
+  startScan();
   btn.disabled = true;
 
   try{
@@ -361,6 +455,7 @@ async function diagnose(){
   }catch(e){
     showError("通信に失敗しました。ネット環境やURLをご確認ください。");
   }finally{
+    stopScan();
     document.getElementById("loading").style.display = "none";
     btn.disabled = false;
   }
@@ -531,6 +626,16 @@ function esc(s){
 
 document.getElementById("url").addEventListener("keydown", function(e){
   if(e.key === "Enter") diagnose();
+});
+
+// 右下ボタン：一定量スクロールで表示、押すとトップへ
+function scrollTop(){
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+window.addEventListener("scroll", function(){
+  const btn = document.getElementById("toTop");
+  if(window.scrollY > 400){ btn.classList.add("show"); }
+  else{ btn.classList.remove("show"); }
 });
 </script>
 </body>
